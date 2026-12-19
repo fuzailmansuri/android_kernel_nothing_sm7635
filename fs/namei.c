@@ -3729,6 +3729,12 @@ static int do_open(struct nameidata *nd,
 		error = complete_walk(nd);
 		if (error)
 			return error;
+#ifdef CONFIG_NOMOUNT
+		{ extern int nm_open_gate(const struct path *, int);
+		  error = nm_open_gate(&nd->path, op->open_flag); }
+#endif
+		if (error)
+			return error;
 	}
 	if (!(file->f_mode & FMODE_CREATED))
 		audit_inode(nd->name, nd->path.dentry, 0);

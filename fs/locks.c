@@ -462,7 +462,12 @@ static int flock64_to_posix_lock(struct file *filp, struct file_lock *fl,
 		fl->fl_start = filp->f_pos;
 		break;
 	case SEEK_END:
+#ifdef CONFIG_NOMOUNT
+		{ extern loff_t nm_lock_eof(struct file *);
+		  fl->fl_start = nm_lock_eof(filp); }
+#else
 		fl->fl_start = i_size_read(file_inode(filp));
+#endif
 		break;
 	default:
 		return -EINVAL;

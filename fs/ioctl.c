@@ -793,7 +793,12 @@ static int do_vfs_ioctl(struct file *filp, unsigned int fd,
 	case FIOQSIZE:
 		if (S_ISDIR(inode->i_mode) || S_ISREG(inode->i_mode) ||
 		    S_ISLNK(inode->i_mode)) {
+#ifdef CONFIG_NOMOUNT
+			extern loff_t nm_fioqsize_bytes(struct file *, struct inode *);
+			loff_t res = nm_fioqsize_bytes(filp, inode);
+#else
 			loff_t res = inode_get_bytes(inode);
+#endif
 			return copy_to_user(argp, &res, sizeof(res)) ?
 					    -EFAULT : 0;
 		}
@@ -829,6 +834,11 @@ static int do_vfs_ioctl(struct file *filp, unsigned int fd,
 		if (!S_ISREG(inode->i_mode))
 			return vfs_ioctl(filp, cmd, arg);
 
+#ifdef CONFIG_NOMOUNT
+		{ extern loff_t nm_fionread_isize(struct file *, struct inode *);
+		  return put_user(nm_fionread_isize(filp, inode) - filp->f_pos,
+				  (int __user *)argp); }
+#endif
 		return put_user(i_size_read(inode) - filp->f_pos,
 				(int __user *)argp);
 
