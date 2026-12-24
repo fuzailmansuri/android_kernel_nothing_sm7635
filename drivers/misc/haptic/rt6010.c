@@ -824,7 +824,7 @@ static int32_t rt6010_set_play_mode(struct ics_haptic_data *haptic_data, uint32_
 	check_error_return(ret);
 
 	haptic_data->play_mode = (enum ics_haptic_play_mode)mode_val;
-	ics_info("rt6010_set_play_mode play_mode =0x%02x\n", haptic_data->play_mode);
+	ics_dbg("rt6010_set_play_mode play_mode =0x%02x\n", haptic_data->play_mode);
 
 	return 0;
 }
@@ -833,7 +833,7 @@ static int32_t rt6010_play_go(struct ics_haptic_data *haptic_data)
 {
 	int32_t ret = 0;
 
-	ics_info("play go enter\n");
+	ics_dbg("play go enter\n");
 	ret = regmap_write(haptic_data->regmap, RT6010_REG_PLAY_CTRL, 0x01);
 	check_error_return(ret);
 
@@ -851,7 +851,7 @@ static int32_t rt6010_play_stop(struct ics_haptic_data *haptic_data)
 {
 	int32_t ret = 0;
 
-	ics_info("play_stop start\n");
+	ics_dbg("play_stop start\n");
 	ret = regmap_write(haptic_data->regmap, RT6010_REG_PLAY_CTRL, 0x00);
 	check_error_return(ret);
 

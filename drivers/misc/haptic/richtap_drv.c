@@ -92,7 +92,10 @@ static void richtap_update_fifo_data(struct ics_haptic_data *haptic_data, uint32
 	} while((fifo_len > 0) && atomic_read(&richtap_data->richtap_stream_mode));
 
 	ics_dbg("update fifo len %d\n", pos);
-	haptic_data->func->set_stream_data(haptic_data, richtap_data->richtap_ptr, pos);
+	if(pos > 0)
+	{
+		haptic_data->func->set_stream_data(haptic_data, richtap_data->richtap_ptr, pos);
+	}
 }
 
 static void richtap_stream_work_routine(struct work_struct *work)
@@ -215,7 +218,7 @@ static long richtap_file_unlocked_ioctl(struct file *filp, unsigned int cmd, uns
 			haptic_data->func->set_gain(haptic_data, (uint32_t)arg);
 			break;
 		case RICHTAP_STREAM_MODE:
-			ics_info("%s: richtap ioctl cmd=0x%x, arg=0x%lx\n", __func__, cmd, arg);
+			ics_dbg("%s: richtap ioctl cmd=0x%x, arg=0x%lx\n", __func__, cmd, arg);
 			richtap_clean_buffer(richtap_data, MMAP_BUF_DATA_INVALID);
 			haptic_data->func->get_irq_state(haptic_data);
 			haptic_data->func->play_stop(haptic_data);
@@ -337,6 +340,8 @@ int32_t richtap_misc_register(struct ics_haptic_data *haptic_data)
 		}
 		temp->kernel_next = richtap_data->start_buf;
 	}
+	/* A stream can start before its first buffer has data */
+	richtap_data->curr_buf = richtap_data->start_buf;
 	INIT_WORK(&haptic_data->richtap_stream_work, richtap_stream_work_routine);
 
 	richtap_misc_dev.name = haptic_data->richtap_misc_name;
@@ -384,6 +389,12 @@ int32_t richtap_irq_handler(void *data)
 	struct ics_haptic_data *haptic_data = (struct ics_haptic_data *)data;
 	struct aac_richtap_data *richtap_data = haptic_data->richtap_data;
 	uint32_t available_size = haptic_data->chip_config.fifo_size - haptic_data->chip_config.fifo_ae;
+
+	/* The interrupt is requested before richtap_misc_register() runs */
+	if (richtap_data == NULL)
+	{
+		return -1;
+	}
 
 	if(atomic_read(&richtap_data->richtap_stream_mode))
 	{
