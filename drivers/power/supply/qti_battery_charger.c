@@ -77,6 +77,7 @@
 #define WLS_FW_UPDATE_TIME_MS		1000
 #define WLS_FW_BUF_SIZE			128
 #define DEFAULT_RESTRICT_FCC_UA		1000000
+#define NT_BATT_RATED_CAPACITY_UAH	4920000
 #ifdef NT_EDIT
 #define NT_NOTIFY_NORMAL            0
 #define NT_GET_CHARGE_KEY_INFO      1
@@ -3262,6 +3263,10 @@ static int battery_psy_get_prop(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_TEMP:
 		pval->intval = DIV_ROUND_CLOSEST((int)pst->prop[prop_id], 10);
+		break;
+	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
+		/* The firmware reports the gauge's Qmax, not the rated capacity */
+		pval->intval = NT_BATT_RATED_CAPACITY_UAH;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT:
 		pval->intval = bcdev->curr_thermal_level;
