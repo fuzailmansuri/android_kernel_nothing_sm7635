@@ -251,8 +251,6 @@ static int virtual_temp_probe(struct platform_device *pdev)
 
 	platform_set_drvdata(pdev, hst);
 
-    register_trace_android_vh_thermal_pm_notify_suspend(tz_is_irq, NULL);
-
 	return 0;
 err_free_trip:
 	kfree(hst->trips);
@@ -424,6 +422,9 @@ static int __init init_virtual_temp(void)
     }
 
 	spin_lock_init(&sync_temp_lock);
+
+	/* One hook serves every zone, so register it once and not per probe */
+	register_trace_android_vh_thermal_pm_notify_suspend(tz_is_irq, NULL);
 
 	return platform_driver_register(&virtual_temp_platdrv);
 }
