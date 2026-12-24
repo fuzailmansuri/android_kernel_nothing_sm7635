@@ -1085,7 +1085,7 @@ static ssize_t aw20036_frame_brightness_store(struct device *dev,
 	unsigned int i, num;
 	unsigned char brightness[ALL_CHANNEL] = {0};
 
-	pr_info("%s\n", __func__);
+	pr_debug("%s\n", __func__);
 
 	pm_stay_awake(aw20036->dev);
 	frame_num = 0;
