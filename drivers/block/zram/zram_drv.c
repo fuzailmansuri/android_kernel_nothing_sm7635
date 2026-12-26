@@ -2048,11 +2048,12 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 		return 0;
 	}
 
-	/* Successful recompression but above threshold */
-	if (threshold && comp_len_new >= threshold) {
-		zcomp_stream_put(zram->comps[prio]);
+	/*
+	 * Successful recompression but above threshold. The loop has put the
+	 * stream already, and prio is past the last algorithm here.
+	 */
+	if (threshold && comp_len_new >= threshold)
 		return 0;
-	}
 
 	/*
 	 * No direct reclaim (slow path) for handle allocation and no
