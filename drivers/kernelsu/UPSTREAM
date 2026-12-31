@@ -1,0 +1,13 @@
+KernelSU: https://github.com/tiann/KernelSU
+Commit: 388134249f2d48c55478b9531755d6c87ce60047
+Version: 32789 (30000 + 2789 upstream commits)
+
+SUSFS: https://gitlab.com/simonpunk/susfs4ksu
+Branch: gki-android14-6.1
+Commit: 46a45be8e025e795535ce8170084db85f698321d
+Patch: kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch
+
+The kernel/ directory is vendored here. The uapi/ headers replace the
+kernel/include/uapi symlink so this tree builds without a sibling checkout.
+Kbuild supplies the pinned version for in-tree builds instead of version 16.
+Upstream files without a final newline are normalized to end with a newline.
