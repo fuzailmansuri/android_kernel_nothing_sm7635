@@ -1,0 +1,71 @@
+name: CandyKernel CLO
+
+on:
+  push:
+    branches: [Candy-CLO]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candy-clo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential dwarves flex libelf-dev libssl-dev lz4 rsync zstd
+      - name: Run WALT boost self-test
+        run: sh tools/testing/selftests/sched/walt_input_boost.sh
+      - name: Fetch pinned Android Clang 22.0.1
+        run: |
+          set -euo pipefail
+          TOOLCHAIN="$RUNNER_TEMP/android-clang"
+          git init "$TOOLCHAIN"
+          git -C "$TOOLCHAIN" remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+          git -C "$TOOLCHAIN" sparse-checkout set clang-r584948b
+          git -C "$TOOLCHAIN" fetch --depth=1 --filter=blob:none origin f1968cd2a867012b7c64ed58bd8c5d7a2372ecc3
+          git -C "$TOOLCHAIN" checkout --detach FETCH_HEAD
+          echo "$TOOLCHAIN/clang-r584948b/bin" >> "$GITHUB_PATH"
+      - name: Configure kernel and install UAPI headers
+        run: |
+          set -euo pipefail
+          clang --version
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 candy_defconfig
+          for option in KSU KSU_SUSFS KSU_SUSFS_SUS_PATH KSU_SUSFS_SUS_MOUNT KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS NOMOUNT; do
+            grep -qx "CONFIG_${option}=y" out/.config
+          done
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 headers_install
+      - name: Build Image
+        run: |
+          set -euo pipefail
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$(nproc)" Image 2>&1 | tee out/build.log
+      - name: Package AnyKernel3 ZIP
+        run: |
+          python3 scripts/package_candy.py out/arch/arm64/boot/Image dist/candykernel-6.1.176.zip
+          cp out/.config dist/kernel.config
+          cp drivers/kernelsu/UPSTREAM dist/UPSTREAM.txt
+          git rev-parse HEAD > dist/source-commit.txt
+      - name: Upload kernel
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: CandyKernel-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+      - name: Upload build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: CandyKernel-build-diagnostics-${{ github.sha }}
+          path: |
+            out/build.log
+            out/.config
+          include-hidden-files: true
+          if-no-files-found: ignore
