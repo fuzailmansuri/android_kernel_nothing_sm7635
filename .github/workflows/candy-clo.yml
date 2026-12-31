@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check vendored preinit source
+        run: git ls-files --error-unmatch drivers/kernelsu/preinit/blob.S
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -43,6 +45,10 @@ jobs:
             grep -qx "CONFIG_${option}=y" out/.config
           done
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 headers_install
+      - name: Compile KernelSU integration
+        run: |
+          set -euo pipefail
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$(nproc)" drivers/kernelsu/ 2>&1 | tee out/kernelsu-build.log
       - name: Build Image
         run: |
           set -euo pipefail
@@ -65,7 +71,7 @@ jobs:
         with:
           name: CandyKernel-build-diagnostics-${{ github.sha }}
           path: |
-            out/build.log
+            out/*build.log
             out/.config
           include-hidden-files: true
           if-no-files-found: ignore
