@@ -45,10 +45,6 @@ jobs:
             grep -qx "CONFIG_${option}=y" out/.config
           done
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 headers_install
-      - name: Compile KernelSU integration
-        run: |
-          set -euo pipefail
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$(nproc)" drivers/kernelsu/ 2>&1 | tee out/kernelsu-build.log
       - name: Build Image
         run: |
           set -euo pipefail
