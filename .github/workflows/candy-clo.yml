@@ -26,6 +26,8 @@ jobs:
           sudo apt-get install -y bc bison build-essential dwarves flex libelf-dev libssl-dev lz4 rsync zstd
       - name: Run WALT boost self-test
         run: sh tools/testing/selftests/sched/walt_input_boost.sh
+      - name: Run SUSFS logging self-test
+        run: sh tools/testing/selftests/susfs/logging.sh
       - name: Fetch pinned Android Clang 22.0.1
         run: |
           set -euo pipefail
