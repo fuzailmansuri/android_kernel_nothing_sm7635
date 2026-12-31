@@ -11,3 +11,5 @@ The kernel/ directory is vendored here. The uapi/ headers replace the
 kernel/include/uapi symlink so this tree builds without a sibling checkout.
 Kbuild supplies the pinned version for in-tree builds instead of version 16.
 Upstream files without a final newline are normalized to end with a newline.
+The fs/read_write.c read hook passes the buffer and count pointers to match
+the three-argument KernelSU handler signature.
